@@ -1,0 +1,45 @@
+name: release
+
+on:
+  workflow_run:
+    workflows: ["main"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release-development:
+    name: Development/Nightly GitHub Release
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-packages-deadbeef
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: List downloaded packages
+        run: |
+          echo "Downloaded packages:"
+          ls -lh dist/
+
+      - name: Show downloaded package metadata
+        run: |
+          cat dist/payload.txt
+
+      - name: Create development GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: poc-${{ github.event.workflow_run.id }}
+          name: Development Build poc-${{ github.event.workflow_run.id }}
+          body: Automated development build from main workflow artifact.
+          files: dist/*
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

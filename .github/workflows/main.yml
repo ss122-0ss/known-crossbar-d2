@@ -1,0 +1,32 @@
+name: main
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Distribution Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build distribution packages
+        run: |
+          mkdir -p dist
+          cp payload.txt dist/payload.txt
+          printf 'build-info %s\n' "$(date -u +%FT%TZ)" > dist/build-info.txt
+          echo "Built packages:"
+          ls -lh dist/
+
+      - name: Upload distribution artifacts (verified)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-packages-deadbeef
+          path: dist/
+          retention-days: 14
